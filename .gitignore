@@ -1,0 +1,126 @@
+
+# Python
+pycache/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+.venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# Environment Variables and Secrets
+.env
+.env.*
+.env.secrets
+*.env
+!example.env
+
+# Docker
+.docker/
+docker-volumes/
+.dockerignore
+docker-compose.yml
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Elasticsearch
+elasticsearch-data/
+Logs
+logs/
+.log
+npm-debug.log
+yarn-debug.log*
+yarn-error.log*
+
+# IDE specific files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+.AppleDouble
+.LSOverride
+*.sublime-workspace
+*.sublime-project
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+
+# Flask specific
+instance/
+.webassets-cache
+flask_session/
+
+# Deployment specific
+deploy*.sh
+*.bak
+*.tmp
+credentials.json
+
+# Frontend builds
+node_modules/
+static/build/
+static/dist/
+**/node_modules/
+**/build/
+**/dist/
+
+# Generated files
+*.pid
+*.seed
+*.pid.lock
+
+# Temporary files
+.temp/
+.tmp/
+
+# Backup files
+~
+##
+
+# Private docs
+_docs/
+
+# Terraform infrastructure files
+_docs/*.tf
+veritrace_web/vsc_deploy/*.tf
+
+# Generated data files
+veritrace_web/backend/explore/stats/*.json
+veritrace_web/backend/match/document_passage_counts.json
+veritrace_web/backend/explore/corpus_stats_generation.log
+
+# release-scholar
+release/

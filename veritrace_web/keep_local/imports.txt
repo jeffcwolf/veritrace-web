@@ -1,0 +1,123 @@
+./app.py:import click
+./app.py:import os
+./backend/auth/reset_password.py:import os
+./backend/auth/reset_password.py:import sqlite3
+./backend/auth/reset_password.py:import sys
+./backend/auth/routes.py:import logging
+./backend/backend_config.py:import logging
+./backend/database/get_es_mappings_flattened.py:import json
+./backend/explore/corpus_stats.py:import datetime
+./backend/explore/corpus_stats.py:import logging
+./backend/explore/corpus_stats.py:import pandas as pd
+./backend/explore/corpus_stats.py:import pymongo
+./backend/explore/routes.py:import traceback
+./backend/match/engine.py:import json
+./backend/match/engine.py:import math
+./backend/match/engine.py:import numpy as np
+./backend/match/engine.py:import time
+./backend/match/get_passage_counts.py:import json
+./backend/match/match_metrics.py:import math
+./backend/match/match_metrics.py:import numpy as np
+./backend/search_int/basic_engine.py:import re
+./backend/search_int/basic_routes.py:import math
+./backend/search/engine.py:import re
+./backend/search/routes.py:import math
+./commands.py:import click
+./config.py:import os
+./config.py:import secrets
+./tests/test_admin_access.py:import json
+./tests/test_admin_access.py:import requests
+./tests/test_login.py:import json
+./tests/test_login.py:import requests
+./tests/test_server.py:import requests
+./__init__.py:from .app import create_app
+./__init__.py:from .extensions import db
+./app.py:from .backend.analyse.routes import bp as analytics_bp
+./app.py:from .backend.explore.routes import bp as explore_bp
+./app.py:from .backend.match import routes as match_routes
+./app.py:from .backend.match.routes import bp as match_bp
+./app.py:from .backend.search import routes as search_routes
+./app.py:from .backend.search_int import basic_routes
+./app.py:from .config import config
+./app.py:from .extensions import db, login_manager, migrate, csrf
+./app.py:from flask import Flask, render_template, redirect, url_for, make_response, request
+./app.py:from flask_cors import CORS
+./app.py:from flask_login import login_required, current_user
+./app.py:from flask_wtf.csrf import CSRFProtect, generate_csrf
+./app.py:from flask.cli import with_appcontext
+./app.py:from pathlib import Path
+./backend/analyse/routes.py:from ..backend_config import logger
+./backend/analyse/routes.py:from ..explore.corpus_stats import get_veritrace_stats, get_elasticsearch_stats
+./backend/analyse/routes.py:from .service import AnalyticsService
+./backend/analyse/routes.py:from flask import Blueprint, request, jsonify
+./backend/analyse/service.py:from ...backend.database.es_client import ElasticsearchClient
+./backend/auth/models.py:from ...extensions import db, login_manager
+./backend/auth/models.py:from datetime import datetime
+./backend/auth/models.py:from flask_login import UserMixin
+./backend/auth/models.py:from werkzeug.security import generate_password_hash, check_password_hash
+./backend/auth/reset_password.py:from werkzeug.security import generate_password_hash
+./backend/auth/routes.py:from ...extensions import db, csrf
+./backend/auth/routes.py:from .models import User
+./backend/auth/routes.py:from datetime import datetime
+./backend/auth/routes.py:from flask import Blueprint, request, jsonify, current_app, url_for, redirect
+./backend/auth/routes.py:from flask_login import login_user, logout_user, current_user
+./backend/backend_config.py:from pathlib import Path
+./backend/database/es_client.py:from ..backend_config import ES_CONFIG, logger
+./backend/database/es_client.py:from elasticsearch import Elasticsearch
+./backend/database/es_routes.py:from ..backend_config import logger
+./backend/database/es_routes.py:from .es_client import ElasticsearchClient
+./backend/database/es_routes.py:from flask import Blueprint, jsonify
+./backend/database/get_es_mappings_flattened.py:from ..backend_config import ES_CONFIG
+./backend/database/get_es_mappings_flattened.py:from elasticsearch import Elasticsearch
+./backend/document/routes.py:from ..backend_config import logger
+./backend/document/routes.py:from ..database.es_client import ElasticsearchClient
+./backend/document/routes.py:from flask import Blueprint, request, jsonify
+./backend/document/service.py:from ..backend_config import logger
+./backend/document/service.py:from ..database.es_client import ElasticsearchClient
+./backend/explore/corpus_stats.py:from collections import Counter, defaultdict
+./backend/explore/corpus_stats.py:from pymongo import MongoClient
+./backend/explore/corpus_stats.py:from typing import Dict, List, Any, Optional, Tuple, Union
+./backend/explore/routes.py:from ..backend_config import logger
+./backend/explore/routes.py:from ..database.es_client import ElasticsearchClient
+./backend/explore/routes.py:from .corpus_stats import get_veritrace_stats, get_elasticsearch_stats
+./backend/explore/routes.py:from flask import Blueprint, request, jsonify
+./backend/match/engine.py:from ..backend_config import logger
+./backend/match/engine.py:from ..database.es_client import ElasticsearchClient
+./backend/match/engine.py:from .match_config import (
+./backend/match/engine.py:from scipy.spatial.distance import cosine
+./backend/match/get_passage_counts.py:from elasticsearch import Elasticsearch
+./backend/match/match_metrics.py:from typing import Dict, List, Any, Tuple, Optional
+./backend/match/routes.py:from ..backend_config import logger
+./backend/match/routes.py:from .engine import TextMatchEngine
+./backend/match/routes.py:from .match_config import (
+./backend/match/routes.py:from deep_translator import GoogleTranslator
+./backend/match/routes.py:from flask import Blueprint, request, jsonify
+./backend/match/routes.py:from flask_login import login_required
+./backend/match/routes.py:from flask_wtf.csrf import validate_csrf, generate_csrf
+./backend/search_int/basic_engine.py:from ..backend_config import logger, SEARCH_CONFIG, ES_CONFIG
+./backend/search_int/basic_engine.py:from ..database.es_client import ElasticsearchClient
+./backend/search_int/basic_routes.py:from ..backend_config import logger, SEARCH_CONFIG, ES_CONFIG
+./backend/search_int/basic_routes.py:from ..database.es_client import ElasticsearchClient
+./backend/search_int/basic_routes.py:from .basic_engine import BasicSearchEngine
+./backend/search_int/basic_routes.py:from flask import Blueprint, request, jsonify
+./backend/search/engine.py:from ..backend_config import logger, SEARCH_CONFIG
+./backend/search/engine.py:from ..database.es_client import ElasticsearchClient
+./backend/search/routes.py:from ..backend_config import logger, SEARCH_CONFIG
+./backend/search/routes.py:from .engine import SearchEngine
+./backend/search/routes.py:from flask import Blueprint, request, jsonify
+./commands.py:from .backend.auth.models import User
+./commands.py:from .extensions import db  # Import db from extensions
+./commands.py:from flask.cli import with_appcontext
+./config.py:from dotenv import load_dotenv
+./config.py:from pathlib import Path
+./extensions.py:from flask_login import LoginManager
+./extensions.py:from flask_migrate import Migrate
+./extensions.py:from flask_sqlalchemy import SQLAlchemy
+./extensions.py:from flask_wtf.csrf import CSRFProtect
+./tests/check_admin.py:from apps.veritrace_web.app import create_app
+./tests/check_admin.py:from apps.veritrace_web.backend.auth.models import User
+./tests/test_db.py:from apps.veritrace_web.app import create_app
+./tests/test_db.py:from apps.veritrace_web.backend.auth.models import User
+./tests/test_db.py:from apps.veritrace_web.extensions import db
+./tests/test_flask.py:from apps.veritrace_web.app import create_app
+./tests/test_flask.py:from apps.veritrace_web.extensions import db

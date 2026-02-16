@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veritrace - Welcome</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <style>
+        body {
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column; /* Make body a column flex container */
+        font-family: Arial, sans-serif;
+        background-color: #f9f7ed;
+    }
+
+        .container {
+            flex: 1; /* Take available space */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            padding: 2rem 0;
+        }
+
+        /* Update title with sheen animation */
+        .title {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 1rem; /* Reduced bottom margin */
+            letter-spacing: 0.2rem;
+            position: relative;
+            overflow: hidden; /* Required for the shine effect */
+        }
+        
+        /* Shine animation effect */
+        .title::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -60%;
+            width: 20%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.3);
+            background: linear-gradient(
+                to right, 
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.3) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            transform: rotate(30deg);
+            animation: shine 3s infinite;
+        }
+        
+        @keyframes shine {
+            0% { left: -60%; }
+            100% { left: 160%; }
+        }
+        
+        /* New subheading style */
+        .subheading {
+            color: #333; /* Same color as title for consistency */
+            font-size: 1.4rem; /* Larger font size */
+            font-weight: 500; /* Medium weight */
+            margin: 0.2rem 0 0.3rem 0; /* Reduced bottom margin from 1.5rem to 0.5rem */
+        }
+        
+        /* Keep existing subtext style for version info */
+        .subtext {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 0.1rem; /* Reduced top margin from 0.5rem to 0.2rem */
+            margin-bottom: 4rem; /* Add bottom margin to create space before buttons */
+        }
+
+        .buttons-container {
+            display: flex;
+            gap: 2rem;  /* Increased gap between button groups */
+            justify-content: center;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .button {
+            padding: 0.8rem 2rem;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 150px;  /* Fixed width for both buttons */
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+        }
+
+        .login {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .register {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        .subtext {
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: relative;
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border-radius: 5px;
+            width: 80%;
+            max-width: 400px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .close {
+            position: absolute;
+            right: 20px;
+            top: 10px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        .form-footer {
+            margin-top: 1rem;
+            text-align: center;
+        }
+
+        .forgot-password {
+            color: #666;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .forgot-password:hover {
+            text-decoration: underline;
+        }
+
+        .submit-button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+
+        .submit-button:hover {
+            background-color: #45a049;
+        }
+
+        /* Footer styles */
+        .footer {
+            width: 100%;
+            padding: 2rem 0;
+            text-align: center;
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        .footer-divider {
+            width: 33%;
+            margin: 1rem auto;
+            border: none;
+            border-top: 1px solid #ddd;
+        }
+
+        .affiliations {
+            margin-bottom: 1rem;
+            max-width: 33%; /* Match width of divider */
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.4; /* Improve readability */
+        }
+
+        .warning-notice {
+            margin-top: 1rem;
+            color: #856404;
+            max-width: 33%; /* Match width of divider */
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">VERITRACE</h1>
+        <h2 class="subheading">A Research Tool</h2>
+        <p class="subtext">Version 0.1 (alpha)</p>
+        <div class="buttons-container">
+            <div class="button-group">
+                <button class="button login" onclick="openLoginModal()">Login</button>
+                <p class="subtext">(Existing Users)</p>
+            </div>
+            <div class="button-group">
+                <button class="button register" onclick="window.location.href='/register'">Register</button>
+                <p class="subtext">(New Users)</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <hr class="footer-divider">
+        <div class="affiliations">
+            The VERITRACE research tool is the work of the ERC-funded <a href="http://veritrace.eu" target="_blank" rel="noopener noreferrer">VERITRACE project</a>, affiliated with the <a href="https://www.vub.be/en" target="_blank" rel="noopener noreferrer">Vrije Universiteit Brussel (VUB)</a> (ERC-StG Project VERITRACE, 101076836)<br>
+            P.I.: <a href="https://clps.research.vub.be/cornelis-j-kees-jan-schilt" target="_blank" rel="noopener noreferrer">Prof. Cornelis J. (Kees-Jan) Schilt</a>
+        </div>
+        <div class="warning-notice">
+            <strong>Notice:</strong> This is an early, experimental version of the VERITRACE research tool. The data and results should be used with caution and are not guaranteed to be accurate or complete. Please verify all information with primary sources.<br>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeLoginModal()">&times;</span>
+            <h2 style="text-align: center; margin-bottom: 1.5rem;">Login</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <div class="form-footer">
+                    <a href="#" class="forgot-password" onclick="handleForgotPassword(event)">Forgot Password?</a>
+                    <button type="submit" id="loginButton">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add this for debugging -->
+    <div id="loginStatus"></div>
+
+    <script>
+        // Debug storage in localStorage
+        const DEBUG_STORAGE_KEY = 'veritrace_login_debug_logs';
+        
+        // Initialize or retrieve existing logs
+        function initDebugLogs() {
+            // Clear logs on fresh page load (not redirect)
+            if (!sessionStorage.getItem('debugContinuation')) {
+                localStorage.setItem(DEBUG_STORAGE_KEY, JSON.stringify([]));
+            }
+            sessionStorage.setItem('debugContinuation', 'true');
+            return JSON.parse(localStorage.getItem(DEBUG_STORAGE_KEY) || '[]');
+        }
+        
+        // Global logs array
+        const debugLogs = initDebugLogs();
+        
+        // Initial log entry
+        console.log('Landing page loaded - Persistent debugging version');
+        
+        // Standard modal functions
+        function openLoginModal() {
+            document.getElementById('loginModal').style.display = 'block';
+        }
+    
+        function closeLoginModal() {
+            document.getElementById('loginModal').style.display = 'none';
+        }
+    
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('loginModal');
+            if (event.target == modal) {
+                closeLoginModal();
+            }
+        }
+    
+        function handleForgotPassword(event) {
+            event.preventDefault();
+            const email = document.getElementById('email').value;
+            if (email) {
+                debugLog('Password reset requested for: ' + email);
+            } else {
+                alert('Please enter your email address first');
+            }
+        }
+    
+        // Create persistent debug div
+        function createDebugPanel() {
+            // Create main container
+            const debugContainer = document.createElement('div');
+            debugContainer.id = 'debug-panel-container';
+            debugContainer.style.position = 'fixed';
+            debugContainer.style.bottom = '10px';
+            debugContainer.style.right = '10px';
+            debugContainer.style.width = '90%';
+            debugContainer.style.maxWidth = '600px';
+            debugContainer.style.maxHeight = '80%';
+            debugContainer.style.zIndex = '9999';
+            debugContainer.style.display = 'flex';
+            debugContainer.style.flexDirection = 'column';
+            debugContainer.style.boxShadow = '0 0 10px rgba(0,0,0,0.5)';
+            debugContainer.style.borderRadius = '5px';
+            debugContainer.style.overflow = 'hidden';
+            
+            // Create header
+            const header = document.createElement('div');
+            header.style.backgroundColor = '#333';
+            header.style.color = '#fff';
+            header.style.padding = '8px';
+            header.style.display = 'flex';
+            header.style.justifyContent = 'space-between';
+            header.style.alignItems = 'center';
+            header.style.cursor = 'move';
+            header.innerHTML = '<b>Debug Panel</b>';
+            
+            // Create header buttons
+            const buttonContainer = document.createElement('div');
+            
+            // Download button
+            const downloadBtn = document.createElement('button');
+            downloadBtn.innerText = '💾';
+            downloadBtn.title = 'Download Logs';
+            downloadBtn.style.marginRight = '5px';
+            downloadBtn.style.backgroundColor = '#444';
+            downloadBtn.style.border = 'none';
+            downloadBtn.style.color = 'white';
+            downloadBtn.style.padding = '3px 8px';
+            downloadBtn.style.borderRadius = '3px';
+            downloadBtn.style.cursor = 'pointer';
+            downloadBtn.onclick = downloadLogs;
+            
+            // Clear button
+            const clearBtn = document.createElement('button');
+            clearBtn.innerText = '🗑️';
+            clearBtn.title = 'Clear Logs';
+            clearBtn.style.marginRight = '5px';
+            clearBtn.style.backgroundColor = '#444';
+            clearBtn.style.border = 'none';
+            clearBtn.style.color = 'white';
+            clearBtn.style.padding = '3px 8px';
+            clearBtn.style.borderRadius = '3px';
+            clearBtn.style.cursor = 'pointer';
+            clearBtn.onclick = clearLogs;
+            
+            // Close button
+            const closeBtn = document.createElement('button');
+            closeBtn.innerText = '✕';
+            closeBtn.title = 'Hide Panel';
+            closeBtn.style.backgroundColor = '#444';
+            closeBtn.style.border = 'none';
+            closeBtn.style.color = 'white';
+            closeBtn.style.padding = '3px 8px';
+            closeBtn.style.borderRadius = '3px';
+            closeBtn.style.cursor = 'pointer';
+            closeBtn.onclick = () => {
+                debugContainer.style.display = 'none';
+            };
+            
+            buttonContainer.appendChild(downloadBtn);
+            buttonContainer.appendChild(clearBtn);
+            buttonContainer.appendChild(closeBtn);
+            header.appendChild(buttonContainer);
+            
+            // Create content area
+            const content = document.createElement('div');
+            content.id = 'debug-output';
+            content.style.backgroundColor = 'rgba(0,0,0,0.9)';
+            content.style.color = '#0f0';
+            content.style.padding = '10px';
+            content.style.fontFamily = 'monospace';
+            content.style.fontSize = '12px';
+            content.style.overflowY = 'auto';
+            content.style.flexGrow = '1';
+            content.style.maxHeight = 'calc(80vh - 40px)';
+            
+            // Assemble panel
+            debugContainer.appendChild(header);
+            debugContainer.appendChild(content);
+            document.body.appendChild(debugContainer);
+            
+            // Make panel draggable
+            let isDragging = false;
+            let offsetX, offsetY;
+            
+            header.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                offsetX = e.clientX - debugContainer.getBoundingClientRect().left;
+                offsetY = e.clientY - debugContainer.getBoundingClientRect().top;
+            });
+            
+            document.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    debugContainer.style.left = (e.clientX - offsetX) + 'px';
+                    debugContainer.style.top = (e.clientY - offsetY) + 'px';
+                    debugContainer.style.right = 'auto';
+                    debugContainer.style.bottom = 'auto';
+                }
+            });
+            
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+            
+            // Display existing logs
+            renderLogs();
+            
+            return content;
+        }
+    
+        // Render stored logs to panel
+        function renderLogs() {
+            const debugOutput = document.getElementById('debug-output');
+            if (!debugOutput) return;
+            
+            debugOutput.innerHTML = '';
+            
+            debugLogs.forEach(logEntry => {
+                const logLine = document.createElement('div');
+                logLine.innerHTML = logEntry.replace(/\n/g, '<br>');
+                debugOutput.appendChild(logLine);
+            });
+            
+            debugOutput.scrollTop = debugOutput.scrollHeight;
+        }
+        
+        // Log with persistence
+        function debugLog(message, data = null) {
+            const timestamp = new Date().toISOString().substr(11, 8);
+            
+            let logMessage = `[${timestamp}] ${message}`;
+            console.log(logMessage);
+            
+            if (data !== null) {
+                console.log(data);
+                try {
+                    if (typeof data === 'object') {
+                        logMessage += ':\n' + JSON.stringify(data, null, 2);
+                    } else {
+                        logMessage += ': ' + data;
+                    }
+                } catch (e) {
+                    logMessage += ': [Object cannot be stringified]';
+                }
+            }
+            
+            // Store in persistent logs
+            debugLogs.push(logMessage);
+            localStorage.setItem(DEBUG_STORAGE_KEY, JSON.stringify(debugLogs));
+            
+            // Update the UI if panel exists
+            const debugOutput = document.getElementById('debug-output');
+            if (debugOutput) {
+                const logLine = document.createElement('div');
+                logLine.innerHTML = logMessage.replace(/\n/g, '<br>');
+                debugOutput.appendChild(logLine);
+                debugOutput.scrollTop = debugOutput.scrollHeight;
+            }
+            
+            return logMessage;
+        }
+        
+        // Download logs as file
+        function downloadLogs() {
+            const logText = debugLogs.join('\n\n');
+            const blob = new Blob([logText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'veritrace_login_debug_' + new Date().toISOString().replace(/[:.]/g, '-') + '.log';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        // Clear all logs
+        function clearLogs() {
+            debugLogs.length = 0;
+            localStorage.setItem(DEBUG_STORAGE_KEY, JSON.stringify(debugLogs));
+            renderLogs();
+        }
+    
+        // Show debug panel with keyboard shortcut
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+                e.preventDefault();
+                const existingPanel = document.getElementById('debug-panel-container');
+                if (existingPanel) {
+                    existingPanel.style.display = existingPanel.style.display === 'none' ? 'flex' : 'none';
+                } else {
+                    createDebugPanel();
+                }
+            }
+        });
+    
+        // Handle login form submission with prevented redirect for debugging
+        document.addEventListener('DOMContentLoaded', () => {
+            debugLog('DOM fully loaded');
+            
+            // Create debug panel at startup if debug mode is active
+            if (localStorage.getItem('debugActive') === 'true') {
+                createDebugPanel();
+            }
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('debug')) {
+                localStorage.setItem('debugActive', 'true');
+                createDebugPanel();
+            }
+            
+            const form = document.getElementById('loginForm');
+            const button = document.getElementById('loginButton');
+            const errorDiv = document.getElementById('loginStatus') || document.createElement('div');
+            
+            if (!document.getElementById('loginStatus')) {
+                errorDiv.id = 'loginStatus';
+                errorDiv.style.color = 'red';
+                errorDiv.style.marginTop = '10px';
+                errorDiv.style.padding = '10px';
+                form.appendChild(errorDiv);
+            }
+            
+            debugLog('Form elements found', { 
+                form: !!form, 
+                button: !!button,
+                errorDiv: !!errorDiv
+            });
+            
+            // Add checkbox to prevent redirect for debugging
+            const preventRedirectContainer = document.createElement('div');
+            preventRedirectContainer.className = 'debug-options';
+            preventRedirectContainer.style.marginTop = '10px';
+            preventRedirectContainer.style.fontSize = '0.8em';
+            preventRedirectContainer.style.display = 'flex';
+            preventRedirectContainer.style.alignItems = 'center';
+            
+            const preventRedirectCheck = document.createElement('input');
+            preventRedirectCheck.type = 'checkbox';
+            preventRedirectCheck.id = 'prevent-redirect';
+            preventRedirectCheck.style.marginRight = '5px';
+            const preventRedirectLabel = document.createElement('label');
+            preventRedirectLabel.htmlFor = 'prevent-redirect';
+            preventRedirectLabel.textContent = 'Debug mode (prevent redirect)';
+            
+            preventRedirectContainer.appendChild(preventRedirectCheck);
+            preventRedirectContainer.appendChild(preventRedirectLabel);
+            form.appendChild(preventRedirectContainer);
+            
+            // Get URL parameters
+            const nextUrl = urlParams.get('next') || '/index';
+            debugLog('Next URL parameter', nextUrl);
+            
+            // Get CSRF token
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+            debugLog('CSRF token exists', !!csrfToken);
+            
+            // Add form submit handler
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                debugLog('Form submitted');
+                
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const preventRedirect = document.getElementById('prevent-redirect').checked;
+                
+                errorDiv.textContent = '';
+                debugLog('Login attempt with', { 
+                    email, 
+                    passwordLength: password ? password.length : 0,
+                    preventRedirect
+                });
+                
+                // Use direct path to login endpoint
+                const loginUrl = '/auth/login' + window.location.search;
+                debugLog('Login URL', loginUrl);
+                
+                const fetchOptions = {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password }),
+                    credentials: 'include'
+                };
+                
+                if (csrfToken) {
+                    fetchOptions.headers['X-CSRFToken'] = csrfToken;
+                    debugLog('Added CSRF token to request');
+                }
+                
+                debugLog('Fetch request details', {
+                    url: loginUrl,
+                    method: fetchOptions.method,
+                    headers: fetchOptions.headers,
+                    credentials: fetchOptions.credentials
+                });
+                
+                // Add a timestamp for request timing
+                const startTime = Date.now();
+                
+                // Make the fetch request
+                fetch(loginUrl, fetchOptions)
+                    .then(response => {
+                        const elapsed = Date.now() - startTime;
+                        debugLog(`Response received after ${elapsed}ms`, {
+                            status: response.status,
+                            statusText: response.statusText,
+                            ok: response.ok,
+                            headers: [...response.headers.entries()].reduce((obj, [key, val]) => {
+                                obj[key] = val;
+                                return obj;
+                            }, {})
+                        });
+                        
+                        // Clone the response for debugging
+                        const clonedResponse = response.clone();
+                        
+                        // Log the raw response text for debugging
+                        return clonedResponse.text().then(text => {
+                            debugLog('Raw response text', text);
+                            
+                            // Try to parse as JSON for inspection
+                            let jsonData = null;
+                            let parseError = null;
+                            
+                            try {
+                                jsonData = JSON.parse(text);
+                                debugLog('Response parsed as JSON', jsonData);
+                            } catch (e) {
+                                parseError = e;
+                                debugLog('Response is not valid JSON', e.message);
+                            }
+                            
+                            return { 
+                                response, 
+                                text, 
+                                jsonData, 
+                                parseError 
+                            };
+                        });
+                    })
+                    .then(({ response, text, jsonData, parseError }) => {
+                        // If we couldn't parse JSON, show error
+                        if (parseError) {
+                            throw new Error(`Failed to parse response as JSON: ${parseError.message}\nRaw response: ${text}`);
+                        }
+                        
+                        debugLog('Processing login response', jsonData);
+                        
+                        if (jsonData.success) {
+                            // Get the redirect URL from response or fallback to next parameter
+                            let redirectUrl = jsonData.redirect || nextUrl || '/index';
+                            debugLog('Login successful, original redirect URL', redirectUrl);
+                            
+                            // If the redirect URL is absolute (starts with http or https), use it directly
+                            if (!redirectUrl.startsWith('http')) {
+                                // Fix relative URLs by ensuring they're relative to the current path
+                                if (redirectUrl.startsWith('/') && !redirectUrl.startsWith('//')) {
+                                    // Get the base path from the current URL
+                                    const currentPath = window.location.pathname;
+                                    // Find the last slash before 'auth/login' or similar paths
+                                    let basePath = '';
+                                    const authIndex = currentPath.indexOf('/auth');
+                                    if (authIndex > 0) {
+                                        basePath = currentPath.substring(0, authIndex);
+                                    } else {
+                                        basePath = currentPath.substring(0, currentPath.lastIndexOf('/'));
+                                    }
+                                    
+                                    // If we're not at the domain root, adjust the redirect URL
+                                    if (basePath && basePath !== '/') {
+                                        // Remove any existing leading slash and prepend the base path
+                                        redirectUrl = basePath + (redirectUrl.startsWith('/') ? redirectUrl : '/' + redirectUrl);
+                                        debugLog('Modified redirect URL with base path', redirectUrl);
+                                    }
+                                }
+                            }
+                            
+                            // Show success message
+                            errorDiv.style.color = 'green';
+                            errorDiv.textContent = 'Login successful!';
+                            
+                            // If debug option is checked, don't redirect
+                            if (preventRedirect) {
+                                debugLog('Redirect prevented for debugging');
+                                errorDiv.textContent += ' Redirect prevented for debugging. Would redirect to: ' + redirectUrl;
+                            } else {
+                                debugLog('Redirecting to', redirectUrl);
+                                // Delay redirect slightly to allow logs to be saved
+                                setTimeout(() => {
+                                    window.location.href = redirectUrl;
+                                }, 500);
+                            }
+                        } else {
+                            const errorMessage = jsonData.error || 'Login failed';
+                            debugLog('Login failed', errorMessage);
+                            errorDiv.style.color = 'red';
+                            errorDiv.textContent = errorMessage;
+                        }
+                    })
+                    .catch(error => {
+                        debugLog('Fetch error', error.message);
+                        errorDiv.textContent = 'Error: ' + error.message;
+                    });
+            });
+            
+            debugLog('Event listeners attached');
+        });
+    </script>
+    <!-- Load auth.js just once -->
+    <script src="{{ url_for('static', filename='js/auth/auth.js') }}"></script>
+</body>
+</html>

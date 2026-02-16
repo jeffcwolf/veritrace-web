@@ -1,0 +1,34 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    libffi-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Modify PYTHONPATH
+ENV PYTHONPATH=/app
+
+# Copy application code
+COPY . /app
+
+# Set environment variables
+ENV FLASK_APP=app.py
+ENV FLASK_CONFIG=production
+ENV PYTHONUNBUFFERED=1
+
+# Expose port
+EXPOSE 5001
+
+RUN find . -name "._*" -delete
+
+RUN pip install -e .
+
+# Command to run the application
+CMD ["gunicorn", "--bind", "0.0.0.0:5001", "wsgi:app"]

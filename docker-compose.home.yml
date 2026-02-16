@@ -1,0 +1,113 @@
+services:
+  # Your Flask application
+  flask-app:
+    image: paranous79/veritrace:dev 
+    container_name: veritrace-app-local
+    ports:
+      - "5001:5001"  # Map container port 5001 to host port 5001
+    volumes:
+      - .:/app  # For live code updates during development
+    environment:
+      - FLASK_APP=wsgi:app
+      - FLASK_CONFIG=development
+      - MONGODB_URI=mongodb://mongodb:27017/veritrace
+      - ELASTICSEARCH_URI=http://elasticsearch:9200
+    depends_on:
+      - mongodb
+      - elasticsearch
+    restart: unless-stopped
+
+  # MongoDB service
+  mongodb:
+    image: mongo:5.0
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+
+  # Elasticsearch service
+  elasticsearch:
+    image: elastic/elasticsearch:8.17.3
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - bootstrap.memory_lock=true
+      - network.host=0.0.0.0
+      - http.port=9200
+      - "ES_JAVA_OPTS=-Xms3g -Xmx3g"
+      - thread_pool.search.queue_size=1000
+      - thread_pool.search.size=10
+      - http.max_content_length=500mb
+      - http.compression=true
+      - indices.queries.cache.size=10%
+      - search.max_buckets=10000
+      - http.cors.enabled=true  # Added for potential API access
+      - http.cors.allow-origin="*"  # Added for potential API access
+      - path.repo=/usr/share/elasticsearch/snapshots,/usr/share/elasticsearch/transfer_snapshots
+    healthcheck: 
+      test: ["CMD", "curl", "-f", "http://localhost:9200/_cluster/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+      - elasticsearch_snapshots:/usr/share/elasticsearch/snapshots
+      - ./config/elasticsearch.dev.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+      - "/Volumes/Primary Storage/VERITRACE_core/Veritrace_elastic/elasticsearch-docker/es_snapshots/basic_search:/usr/share/elasticsearch/transfer_snapshots"
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    deploy:
+      resources:
+        limits:
+          memory: 8g
+    restart: unless-stopped
+
+  # Kibana service
+  kibana:
+    image: elastic/kibana:8.17.3
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    restart: unless-stopped
+
+volumes:
+  elasticsearch_data:
+    driver: local
+    driver_opts:
+      type: none
+      device: "/Volumes/SamsungSSD4TB/elasticsearch-docker/es_data"
+      o: bind
+  elasticsearch_snapshots:
+    driver: local
+    driver_opts:
+      type: none
+      device: "/Volumes/Primary Storage/VERITRACE_core/Veritrace_elastic/elasticsearch-docker/es_snapshots"
+      o: bind
+  mongodb_data:
+    driver: local
+    driver_opts:
+      type: none
+      device: "/Volumes/SamsungSSD4TB/mongodb_data"
+      o: bind
+
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.29.0.0/16

@@ -1,0 +1,50 @@
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.3
+    container_name: elasticsearch
+    restart: always
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=true
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-SET_ELASTIC_PASSWORD_IN_ENV}
+      # - "ES_JAVA_OPTS=-Xms4g -Xmx4g"
+      - "path.repo=/usr/share/elasticsearch/backup_repository"
+      - "indices.memory.index_buffer_size=256mb"
+      - "indices.memory.min_index_buffer_size=96mb"
+      - "indices.fielddata.cache.size=512mb"
+      - "indices.requests.cache.size=128mb"
+      - "indices.queries.cache.size=256mb"
+    ports:
+      - "9200:9200"
+    volumes:
+      - /mnt/elastic/es_data:/usr/share/elasticsearch/data
+      - /mnt/elastic/backup_repository:/usr/share/elasticsearch/backup_repository
+    networks:
+      - veritrace-network
+    env_file:
+      - .env.secrets
+
+  flask-app:
+    image: paranous79/veritrace:prod
+    container_name: veritrace-app-remote
+    restart: always
+    ports:
+      - "5001:5001"
+    env_file:
+      - .env.app
+      - .env.secrets
+    environment:
+      - ELASTICSEARCH_URI=http://elastic:${ELASTIC_PASSWORD}@elasticsearch:9200
+      - ELASTICSEARCH_INDEX=${ELASTICSEARCH_INDEX}
+      - ELASTICSEARCH_BASIC_INDEX=${ELASTICSEARCH_BASIC_INDEX}
+      - VERITRACE_ENV=production
+    depends_on:
+      - elasticsearch
+    volumes:
+      - ./data/db:/app/instance
+    networks:
+      - veritrace-network
+
+networks:
+  veritrace-network:
+    driver: bridge

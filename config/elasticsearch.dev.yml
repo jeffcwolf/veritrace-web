@@ -1,0 +1,16 @@
+
+# elasticsearch.yml
+
+# Basic Elasticsearch configuration
+node.name: "single-node"
+cluster.name: "veritrace-cluster"
+network.host: 0.0.0.0
+
+# Security settings
+xpack.security.enabled: false
+
+# Path settings
+path.repo: ["/usr/share/elasticsearch/snapshots"]
+
+# Max Content
+http.max_content_length: 500mb

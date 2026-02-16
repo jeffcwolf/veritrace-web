@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VERITRACE</title>
+    
+    <script async src="https://unpkg.com/react@16/umd/react.production.min.js"></script>
+    <script async src="https://unpkg.com/react-dom@16/umd/react-dom.production.min.js"></script>
+
+    <script>
+    window.addEventListener('load', function() {
+    console.log("Page loaded, Chart.js available:", typeof Chart !== 'undefined');
+    });
+    </script>
+    <script>
+        function loadFallbackReact() {
+            const script = document.createElement('script');
+            script.src = "https://cdn.jsdelivr.net/npm/react@16/umd/react.production.min.js";
+            document.head.appendChild(script);
+            }
+
+            // Check if React loaded successfully
+            setTimeout(function() {
+            if (typeof React === 'undefined') {
+                console.warn("React failed to load from primary source, trying fallback...");
+                loadFallbackReact();
+            }
+            }, 3000);
+    </script>
+    <script>
+        function loadFallbackReactDom() {
+          const script = document.createElement('script');
+          script.src = "https://cdn.jsdelivr.net/npm/react-dom@16/umd/react-dom.production.min.js";
+          document.head.appendChild(script);
+        }
+        
+        // Check if React DOM loaded successfully
+        setTimeout(function() {
+          if (typeof ReactDOM === 'undefined') {
+            console.warn("React DOM failed to load from primary source, trying fallback...");
+            loadFallbackReactDom();
+          }
+        }, 3000);
+      </script>
+
+
+    <script src="/static/vendor/mirador/mirador.min.js"></script>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.14.0-beta3/dist/css/bootstrap-select.min.css"> -->
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css"> -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+
+    <!-- Tabulator CSS and JS -->
+    <link href="https://unpkg.com/tabulator-tables@6.2.1/dist/css/tabulator.min.css" rel="stylesheet">
+    <script type="text/javascript" src="https://unpkg.com/tabulator-tables@6.2.1/dist/js/tabulator.min.js"></script>
+    
+</head>
+<body>
+    <div class="container">
+        <!-- Add Navigation Bar -->
+        <nav class="navbar navbar-expand-lg navbar-light bg-light mb-4">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#">VERITRACE</a>
+                
+                <!-- Mode selector buttons -->
+                <div class="mode-selector btn-group" role="group" aria-label="Mode selection">
+                    <button type="button" class="btn btn-outline-primary mode-btn" data-mode="explore">Explore</button>
+                    <button type="button" class="btn btn-primary mode-btn active" data-mode="search">Search</button>
+                    <button type="button" class="btn btn-outline-primary mode-btn" data-mode="match">Match</button>
+                    <button type="button" class="btn btn-outline-primary mode-btn" data-mode="analyse">Analyse</button>
+                    <button type="button" class="btn btn-outline-primary mode-btn" data-mode="read">Read</button>
+                </div>
+
+                <button type="button" class="btn btn-sm ms-2 feedback-btn" data-bs-toggle="modal" data-bs-target="#feedbackModal">
+                    Send Feedback
+                </button>
+                
+                <!-- Add user-specific navigation -->
+                <div class="d-flex align-items-center ms-auto">
+                    {% if current_user.is_authenticated %}
+                    <span class="me-3">Welcome, {{ current_user.username }}</span>
+                    <a href="{{ url_for('user_profile') }}" class="btn btn-outline-secondary me-2">Profile</a>
+                    {% if current_user.is_admin %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-primary me-2">Admin Dashboard</a>
+                    {% endif %}
+                    <button onclick="handleLogout()" class="btn btn-outline-danger">Logout</button>
+                    {% endif %}
+                </div>
+            </div>
+        </nav>
+
+        <!-- Search Mode -->
+        <div id="search-mode" class="mode-container">
+            <!-- Header -->
+            <header class="text-center mb-4">
+                <h1 class="display-4">VERITRACE Search</h1>
+                <p class="lead">Conduct varieties of keyword search throughout the VERITRACE corpus</p>
+            </header>
+
+        <!-- Search Section -->
+        <div class="search-container">
+            <div class="row">
+                <div class="col">
+                    <!-- Search Input and Button -->
+                    <div class="input-group">
+                        <input type="text" id="searchInput" class="form-control form-control-lg" 
+                            placeholder="Enter search terms..." aria-label="Search terms">
+                        <button id="searchButton" class="btn btn-primary btn-lg">Search</button>
+                    </div>
+                    
+                    <!-- Translate Query Dropdown -->
+                    <div class="d-flex justify-content-end mt-2 mb-3"> <!-- Added mb-3 for bottom margin -->
+                        <select class="form-select form-select-sm w-auto" aria-label="Translation options">
+                            <option selected>Translate query into...</option>
+                            <option value="latin">Latin</option>
+                            <option value="greek">Greek</option>
+                            <option value="french">French</option>
+                            <option value="german">German</option>
+                            <option value="english">English</option>
+                            <option value="dutch">Dutch</option>
+                            <option value="italian">Italian</option>
+                        </select>
+                    </div>
+                    <div class="dropdown-separator"></div>
+                    <!-- Index Selector -->
+                    <div class="d-flex justify-content-end mt-3"> <!-- Changed mt-2 to mt-3 for more top margin -->
+                        <div class="index-selector" data-index-name="Index">
+                            <select id="indexSelector" class="form-select form-select-sm w-auto">
+                                <option value="index" selected>Prototype Search Index</option>
+                                <option value="basic_index">Basic Full Search Index</option>
+                            </select>
+                            <small class="text-muted ms-2">
+                                <i class="bi bi-info-circle"></i> Select search index
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <!-- Reset Button -->
+                    <button id="resetSearch" class="btn btn-outline-secondary btn-sm mt-2">
+                        Reset Search
+                    </button>
+
+                    <!-- Search Options Panel -->
+                    <div class="search-options-container mt-3">
+                        <button 
+                            id="searchOptionsToggle" 
+                            class="btn btn-outline-secondary btn-sm d-flex align-items-center" 
+                            type="button" 
+                            data-bs-toggle="collapse" 
+                            data-bs-target="#searchOptionsPanel" 
+                            aria-expanded="false" 
+                            aria-controls="searchOptionsPanel">
+                            <i class="bi bi-gear me-2"></i>
+                            <span>Search Options (Under Construction)</span>
+                            <i id="searchOptionsIcon" class="bi bi-chevron-down ms-2"></i>
+                        </button>
+                        
+                        <div class="collapse mt-2" id="searchOptionsPanel">
+                            <div class="card search-options-card">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">
+                                        <i class="bi bi-sliders me-2"></i>
+                                        Advanced Search Parameters
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <!-- Left Column -->
+                                        <div class="col-md-6">
+                                            <!-- Relevance Settings -->
+                                            <div class="mb-4">
+                                                <h6 class="text-muted mb-3">Relevance & Scoring</h6>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="relevanceThreshold" class="form-label">
+                                                        Relevance Threshold: <span id="relevanceValue" class="text-primary">0.5</span>
+                                                    </label>
+                                                    <input type="range" class="form-range" id="relevanceThreshold" 
+                                                        min="0.1" max="1.0" step="0.1" value="0.5">
+                                                    <div class="d-flex justify-content-between">
+                                                        <small class="text-muted">Less Strict</small>
+                                                        <small class="text-muted">More Strict</small>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="maxResults" class="form-label">Results Per Page</label>
+                                                    <select class="form-select form-select-sm" id="maxResults">
+                                                        <option value="10">10 results</option>
+                                                        <option value="25" selected>25 results</option>
+                                                        <option value="50">50 results</option>
+                                                        <option value="100">100 results</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Match Type -->
+                                            <div class="mb-4">
+                                                <h6 class="text-muted mb-3">Match Type</h6>
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="radio" name="matchType" id="exactMatch" value="exact">
+                                                    <label class="form-check-label" for="exactMatch">
+                                                        Exact Match
+                                                    </label>
+                                                </div>
+                                                <div class="form-check mb-2">
+                                                    <input class="form-check-input" type="radio" name="matchType" id="fuzzyMatch" value="fuzzy" checked>
+                                                    <label class="form-check-label" for="fuzzyMatch">
+                                                        Fuzzy Match
+                                                    </label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="matchType" id="semanticMatch" value="semantic">
+                                                    <label class="form-check-label" for="semanticMatch">
+                                                        Semantic Match
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Right Column -->
+                                        <div class="col-md-6">
+                                            <!-- Field Weighting -->
+                                            <div class="mb-4">
+                                                <h6 class="text-muted mb-3">Field Weighting</h6>
+                                                
+                                                <div class="mb-2">
+                                                    <label for="titleWeight" class="form-label d-flex justify-content-between">
+                                                        <span>Title Weight</span>
+                                                        <span id="titleWeightValue" class="text-primary">2.0x</span>
+                                                    </label>
+                                                    <input type="range" class="form-range" id="titleWeight" 
+                                                        min="0.5" max="5.0" step="0.5" value="2.0">
+                                                </div>
+                                                
+                                                <div class="mb-2">
+                                                    <label for="authorWeight" class="form-label d-flex justify-content-between">
+                                                        <span>Author Weight</span>
+                                                        <span id="authorWeightValue" class="text-primary">1.5x</span>
+                                                    </label>
+                                                    <input type="range" class="form-range" id="authorWeight" 
+                                                        min="0.5" max="5.0" step="0.5" value="1.5">
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="contentWeight" class="form-label d-flex justify-content-between">
+                                                        <span>Content Weight</span>
+                                                        <span id="contentWeightValue" class="text-primary">1.0x</span>
+                                                    </label>
+                                                    <input type="range" class="form-range" id="contentWeight" 
+                                                        min="0.5" max="5.0" step="0.5" value="1.0">
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Sorting Options -->
+                                            <div class="mb-4">
+                                                <h6 class="text-muted mb-3">Sorting</h6>
+                                                <select class="form-select form-select-sm" id="sortBy">
+                                                    <option value="relevance" selected>Relevance</option>
+                                                    <option value="date">Date</option>
+                                                    <option value="author">Author</option>
+                                                    <option value="title">Title</option>
+                                                    <option value="filename">Filename</option>
+                                                </select>
+                                                
+                                                <div class="form-check mt-2">
+                                                    <input class="form-check-input" type="checkbox" id="sortOrder">
+                                                    <label class="form-check-label" for="sortOrder">
+                                                        Reverse Order
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Bottom Section - Filters -->
+                                    <div class="row mt-3 pt-3 border-top">
+                                        <div class="col-12">
+                                            <h6 class="text-muted mb-3">Filters (Coming Soon)</h6>
+                                            <div class="row">
+                                                <div class="col-md-3">
+                                                    <label for="dateRangeStart" class="form-label">Date From</label>
+                                                    <input type="number" class="form-control form-control-sm" id="dateRangeStart" 
+                                                        placeholder="1400" min="1200" max="1800" disabled>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label for="dateRangeTo" class="form-label">Date To</label>
+                                                    <input type="number" class="form-control form-control-sm" id="dateRangeTo" 
+                                                        placeholder="1700" min="1200" max="1800" disabled>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label for="languageFilter" class="form-label">Language</label>
+                                                    <select class="form-select form-select-sm" id="languageFilter" disabled>
+                                                        <option value="">All Languages</option>
+                                                        <option value="latin">Latin</option>
+                                                        <option value="greek">Greek</option>
+                                                        <option value="english">English</option>
+                                                        <option value="french">French</option>
+                                                        <option value="german">German</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-3 d-flex align-items-end">
+                                                    <button type="button" class="btn btn-outline-primary btn-sm w-100" disabled>
+                                                        Apply Filters
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Reset Options Button -->
+                                    <div class="text-end mt-3 pt-2 border-top">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="resetSearchOptions">
+                                            <i class="bi bi-arrow-clockwise me-1"></i>
+                                            Reset to Defaults
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search Options and Status -->
+                    <div class="row mt-4 align-items-start">
+                        <!-- Left side: checkboxes -->
+                        <!-- <div class="col">
+                            <div class="form-check mb-2">
+                                <input type="checkbox" class="form-check-input border border-info" id="metadataOnly">
+                                <label class="form-check-label" for="metadataOnly">
+                                    Search METADATA only (coming soon)
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input border border-info" id="printedTextOnly">
+                                <label class="form-check-label" for="printedTextOnly">
+                                    Search PRINTED TEXT only (coming soon)
+                                </label>
+                            </div>
+                        </div> -->
+                        
+                        <!-- Search status -->
+                        <div class="col-12 mt-3">
+                            <div id="searchStatus" class="alert alert-light border-info mb-3" style="display: none;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>Corpus Results:</strong> 
+                                        <span id="totalDocs" class="badge bg-primary">218</span> documents containing 
+                                        <span id="totalHits" class="badge bg-secondary">96</span> total matches
+                                    </div>
+                                    <div class="query-time small text-muted">
+                                        <span id="queryTime"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+            <!-- Stats Panel -->
+            <div id="statsPanel" class="stats-panel text-center">
+                Loading index statistics...
+            </div>
+
+            <!-- Query Time Display -->
+            <div id="queryTimeDisplay" class="alert alert-light border-info mb-3" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="query-info"></div>
+                    <div class="query-time"></div>
+                </div>
+            </div>
+
+            <!-- Error Container -->
+            <div id="errorContainer"></div>
+
+            <!-- Analytics Panel with Tabs -->
+            <div class="analytics-panel mb-4">
+                <!-- Tab Navigation -->
+                <ul class="nav nav-tabs" id="resultsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary" type="button" role="tab">
+                            Results
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="results-analytics-tab" data-bs-toggle="tab" data-bs-target="#results-analytics" type="button" role="tab">
+                            Results Analytics
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="document-view-tab" data-bs-toggle="tab" data-bs-target="#document-view" type="button" role="tab">
+                            Raw Text
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="document-metadata-tab" data-bs-toggle="tab" data-bs-target="#document-metadata" type="button" role="tab">
+                            Additional Metadata
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="document-analytics-tab" data-bs-toggle="tab" data-bs-target="#document-analytics" type="button" role="tab">
+                            Document Analytics
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="guide-tab" data-bs-toggle="tab" data-bs-target="#guide" type="button" role="tab">
+                            Guide to Search
+                        </button>
+                    </li>
+                </ul>
+                
+                <!-- Tab Content -->
+                <div class="tab-content p-3 border border-top-0 rounded-bottom" id="resultsTabsContent">
+                    <!-- Summary Tab -->
+                    <div class="tab-pane fade show active" id="summary" role="tabpanel">
+                        <div class="d-flex align-items-center">
+                            <div class="results-count">
+                                Found <span id="resultsCount" class="fw-bold">0</span> results
+                            </div>
+                            <div class="ms-3 text-muted small">
+                                Click other tabs for detailed analysis
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Analytics Tab -->
+                    <div class="tab-pane fade" id="results-analytics" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Match Distribution</h5>
+                                        <div class="chart-container">
+                                            <div id="matchDistributionChart"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Results by File Size</h5>
+                                        <div class="chart-container">
+                                            <div id="fileSizeChart"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Corpus Analytics Tab -->
+                    <div class="tab-pane fade" id="corpus-analytics" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Document Size Distribution</h5>
+                                        <div class="chart-container">
+                                            <div id="docSizeChart"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Term Distribution</h5>
+                                        <div class="chart-container">
+                                            <div id="termDistChart"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Document View Tab -->
+                    <div class="tab-pane fade" id="document-view" role="tabpanel">
+                        <div class="document-viewer">
+                            <div class="document-toolbar mb-2">
+                                <div class="text-end mb-2">
+                                    <a href="#" id="openInMirador" class="text-muted small">
+                                        <i class="bi bi-file-pdf"></i> View document in IIIF Mirador viewer
+                                    </a>
+                                </div>
+                                <div class="input-group">
+                                    <input type="text" id="documentSearch" class="form-control" placeholder="Search in document...">
+                                    <button class="btn btn-outline-secondary" id="documentSearchPrev">↑</button>
+                                    <button class="btn btn-outline-secondary" id="documentSearchNext">↓</button>
+                                </div>
+                            </div>
+                            <div id="documentContent" class="document-content border rounded p-3" style="height: 500px; overflow-y: auto;">
+                                <div class="text-center text-muted mt-5">
+                                    <i class="bi bi-file-text" style="font-size: 2rem;"></i>
+                                    <p class="mt-3">Click on any filename in the search results to view its contents here</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Document Metadata Tab -->
+                    <div class="tab-pane fade" id="document-metadata" role="tabpanel">
+                        <div id="noMetadataMessage" class="text-center text-muted mt-5">
+                            <i class="bi bi-file-text" style="font-size: 2rem;"></i>
+                            <p class="mt-3">Coming soon: Extended document metadata</p>
+                            <p class="text-muted small">This section will display detailed metadata from the corpus database</p>
+                        </div>
+                        <div id="documentMetadata" class="mt-4" style="display: none;">
+                            <!-- Metadata content will be populated here later -->
+                        </div>
+                    </div>
+
+                    <!-- Document Analytics Tab -->
+                    <div class="tab-pane fade" id="document-analytics" role="tabpanel">
+                        <div id="noDocumentMessage" class="text-center text-muted mt-5">
+                            <i class="bi bi-bar-chart" style="font-size: 2rem;"></i>
+                            <p class="mt-3">Open a document first to view its analytics</p>
+                        </div>
+                        <div id="documentStats" class="mb-4" style="display: none;">
+                            <h5>Document Statistics</h5>
+                            <div class="card">
+                                <div class="card-body">
+                                    <div id="basicStats">
+                                        <p>Word count: <span id="wordCount">-</span></p>
+                                        <p>Character count: <span id="charCount">-</span></p>
+                                    </div>
+                                    <div id="frequencyStats">
+                                        <h6>Most Frequent Words</h6>
+                                        <div id="topWords">Loading...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Guide Tab -->
+                    <div class="tab-pane fade" id="guide" role="tabpanel">
+                        <div id="guideContent" class="document-content border rounded p-3" style="height: 500px; overflow-y: auto;">
+                            More complete Guide coming soon...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results">
+                <!-- Add the Save Results button here, before the table -->
+                <div class="d-flex justify-content-end mb-3">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="saveResultsButton" data-bs-toggle="dropdown" aria-expanded="false">
+                            Save Results...
+                        </button>
+                        <ul class="dropdown-menu" aria-labelledby="saveResultsButton">
+                            <li><a class="dropdown-item" href="#" id="saveAsCsv">Save as CSV (raw results)</a></li>
+                            <li><a class="dropdown-item" href="#" id="saveAsMarkdown">Save as Formatted Report (Markdown)</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover results-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Filename</th>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Date</th>
+                                <th>Language</th>
+                                <th>Relevance</th>
+                                <th>Matches</th>
+                                <th>Snippets</th>
+                                <th class="actions-header">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody">
+                            <!-- Results will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <nav aria-label="Search results navigation">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item">
+                            <button id="prevPage" class="page-link">Previous</button>
+                        </li>
+                        <li class="page-item">
+                            <span id="pageInfo" class="page-link"></span>
+                        </li>
+                        <li class="page-item">
+                            <button id="nextPage" class="page-link">Next</button>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
+            <!-- Debug Section -->
+            <div class="text-end mb-3">
+                <button id="debugToggle" class="btn btn-secondary btn-sm">
+                    Toggle Debug Info
+                </button>
+            </div>
+            <div id="debugPanel" class="debug-panel" style="display: none;">
+                <!-- Debug info will be inserted here -->
+            </div>
+        </div>
+
+        <!-- Match Mode -->
+        <div id="match-mode" class="mode-container" style="display: none;">
+            <header class="text-center mb-4">
+                <h1 class="display-4">VERITRACE Match</h1>
+                <p class="lead">Compare documents to find textual similarities using vector embeddings</p>
+            </header>
+            
+            <!-- Match content -->
+            <div class="match-container">
+                <!-- Match inputs, options, etc. -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <h3>Query Text</h3>
+                        <div class="mb-3" id="sourceDocumentContainer">
+                            <!-- Add search input -->
+                            <div class="mb-2">
+                                <input type="text" id="sourceDocumentSearch" class="form-control" placeholder="Search documents by title, author, or filename...">
+                            </div>
+                            <!-- The source document selector -->
+                            <select id="sourceDocumentSelector" class="form-select mb-2">
+                                <option value="">Select a document...</option>
+                            </select>
+                        </div>
+                        <div id="sourceMetadata" class="card p-3 bg-light">
+                            <h5 id="sourceTitle" class="card-title">No document selected</h5>
+                            <div class="card-text">
+                                <p><strong>Filename:</strong> <span id="sourceFilename">-</span></p>
+                                <p><strong>Author:</strong> <span id="sourceAuthor">-</span></p>
+                                <p><strong>Title:</strong> <span id="sourceTitleMeta">-</span></p>
+                                <p><strong>Date:</strong> <span id="sourceDate">-</span></p>
+                                <p><strong>Language:</strong> <span id="sourceLanguage">-</span></p>
+                                <p><strong>Printer:</strong> <span id="sourcePrinter">-</span></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h3>Comparison Text</h3>
+                        <div class="mb-3" id="comparisonDocumentContainer">
+                            <!-- Add search input -->
+                            <div class="mb-2">
+                                <input type="text" id="comparisonDocumentSearch" class="form-control" placeholder="Search documents by title, author, or filename...">
+                            </div>
+                            <!-- The comparison document selector -->
+                            <select id="comparisonDocumentSelector" class="form-select mb-2">
+                                <option value="">Select a document...</option>
+                            </select>
+                        </div>
+                        <div id="comparisonMetadata" class="card p-3 bg-light">
+                            <h5 id="comparisonTitle" class="card-title">No document selected</h5>
+                            <div class="card-text">
+                                <p><strong>Filename:</strong> <span id="comparisonFilename">-</span></p>
+                                <p><strong>Author:</strong> <span id="comparisonAuthor">-</span></p>
+                                <p><strong>Title:</strong> <span id="comparisonTitleMeta">-</span></p>
+                                <p><strong>Date:</strong> <span id="comparisonDate">-</span></p>
+                                <p><strong>Language:</strong> <span id="comparisonLanguage">-</span></p>
+                                <p><strong>Printer:</strong> <span id="comparisonPrinter">-</span></p>
+                            </div>
+                        </div>
+                        <div class="mt-2">
+                            <button id="loadComparisonFromFile" class="btn btn-sm btn-outline-secondary">Load from File</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Options Panel (expanded by default) -->
+                <div class="options-panel mt-4 mb-4 p-3 border rounded">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-0">Match Options Panel</h5>
+                            <small class="text-muted" id="configModeIndicator">Showing settings for Standard mode</small>
+                        </div>
+                        <button class="btn btn-sm btn-outline-secondary" 
+                                data-bs-toggle="collapse" 
+                                data-bs-target="#optionsContent" 
+                                aria-expanded="true"  
+                                aria-controls="optionsContent">
+                            <span id="optionsIcon">−</span>
+                        </button>
+                    </div>
+                    <div class="collapse show" id="optionsContent">
+                        <!-- Configuration Display -->
+                        <div id="configDisplay" class="mb-4">
+                            <div class="row">
+                                <!-- Lexical Matching Card -->
+                                <div class="col-md-3">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">Lexical Matching</h6>
+                                        </div>
+                                        <ul class="list-group list-group-flush">
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Min Similarity:</span>
+                                                <span id="lexicalMinSimilarity">0.70</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Max Results:</span>
+                                                <span id="lexicalMaxResults">100</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Min Terms Overlap:</span>
+                                                <span id="lexicalMinTerms">3</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Jaccard Weight:</span>
+                                                <span id="lexicalJaccardWeight">0.5</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>BM25 Weight:</span>
+                                                <span id="lexicalBm25Weight">0.5</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Min Match Percent:</span>
+                                                <span id="lexicalMinMatchPercent">30</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Min Word Length:</span>
+                                                <span id="lexicalMinWordLength">3</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Min Term Length:</span>
+                                                <span id="lexicalMinTermLength">3</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Overlap Min Word Length:</span>
+                                                <span id="lexicalOverlapMinWordLength">3</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <!-- Semantic Matching Card -->
+                                <div class="col-md-3">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">Semantic Matching</h6>
+                                        </div>
+                                        <ul class="list-group list-group-flush">
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Min Similarity:</span>
+                                                <span id="semanticMinSimilarity">0.70</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Max Results:</span>
+                                                <span id="semanticMaxResults">100</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Short Passage Threshold:</span>
+                                                <span id="semanticShortThreshold">15</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Short Passage Min Score:</span>
+                                                <span id="semanticShortScore">0.75</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Length Ratio Factor:</span>
+                                                <span id="semanticLengthFactor">0.20</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Length Ratio Threshold:</span>
+                                                <span id="semanticLengthThreshold">0.50</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Normalize Vectors:</span>
+                                                <span id="semanticNormalizeVectors">False</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Magnitude Factor:</span>
+                                                <span id="semanticMagnitudeFactor">0.4</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Vector Field:</span>
+                                                <span id="currentVectorField">vector_setu4993/labse</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <!-- Hybrid Matching Card -->
+                                <div class="col-md-3">
+                                    <div class="card h-100">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">Hybrid Matching</h6>
+                                        </div>
+                                        <ul class="list-group list-group-flush">
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Min Similarity:</span>
+                                                <span id="hybridMinSimilarity">0.45</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Max Results:</span>
+                                                <span id="hybridMaxResults">100</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Semantic Weight:</span>
+                                                <span id="hybridSemanticWeight">0.6</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Semantic Threshold:</span>
+                                                <span id="hybridSemanticThreshold">0.30</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Lexical Threshold:</span>
+                                                <span id="hybridLexicalThreshold">0.25</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                
+                                <!-- Additional Settings Card -->
+                                <div class="col-md-3">
+                                    <div class="card mb-4">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">Corpus Matching</h6>
+                                        </div>
+                                        <ul class="list-group list-group-flush">
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Batch Size:</span>
+                                                <span id="corpusBatchSize">10</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Progress Update Interval:</span>
+                                                <span id="corpusProgressInterval">2000</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">Query Settings</h6>
+                                        </div>
+                                        <ul class="list-group list-group-flush">
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Default Size:</span>
+                                                <span id="queryDefaultSize">100</span>
+                                            </li>
+                                            <li class="list-group-item d-flex justify-content-between">
+                                                <span>Passage Query Size:</span>
+                                                <span id="queryPassageSize">5000</span>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Match Type Selection -->
+                <div class="match-type-selection mt-4 mb-3 p-3 border rounded">
+                    <h5 class="mb-2">Match Type</h5>
+                    <div class="d-flex flex-wrap">
+                        <div class="form-check form-check-inline me-4">
+                            <input class="form-check-input" type="radio" name="matchTypeRadio" id="lexicalMatchType" value="lexical">
+                            <label class="form-check-label" for="lexicalMatchType">
+                                <strong>Lexical</strong>
+                                <div class="text-muted small">Uses keyword matching to find textually similar passages</div>
+                            </label>
+                        </div>
+                        <div class="form-check form-check-inline me-4">
+                            <input class="form-check-input" type="radio" name="matchTypeRadio" id="semanticMatchType" value="semantic" checked>
+                            <label class="form-check-label" for="semanticMatchType">
+                                <strong>Semantic</strong>
+                                <div class="text-muted small">Uses vector embeddings to find conceptually similar passages</div>
+                            </label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="matchTypeRadio" id="hybridMatchType" value="hybrid">
+                            <label class="form-check-label" for="hybridMatchType">
+                                <strong>Hybrid</strong>
+                                <div class="text-muted small">Combines semantic and lexical approaches</div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Hidden select for backward compatibility (place it within the same parent element) -->
+                    <select id="matchTypeSelector" class="form-select" style="display: none;">
+                        <option value="semantic" selected>Semantic (Vector Embeddings)</option>
+                        <option value="lexical">Lexical (Keyword Matching)</option>
+                        <option value="hybrid">Hybrid (Combined Approach)</option>
+                    </select>
+                </div>
+
+                <!-- Matching Mode Selection -->
+                <div class="match-mode-selection mt-4 mb-3 p-3 border rounded" id="matchModeContainer">
+                    <h5 class="mb-2">Matching Mode</h5>
+                    <div class="d-flex flex-wrap">
+                        <div class="form-check form-check-inline me-4">
+                            <input class="form-check-input" type="radio" name="matchModeRadio" id="standardMode" value="standard" checked>
+                            <label class="form-check-label" for="standardMode">
+                                <strong>Standard</strong>
+                                <div class="text-muted small">Balanced performance and accuracy</div>
+                            </label>
+                        </div>
+                        <div class="form-check form-check-inline me-4">
+                            <input class="form-check-input" type="radio" name="matchModeRadio" id="comprehensiveMode" value="comprehensive">
+                            <label class="form-check-label" for="comprehensiveMode">
+                                <strong>Comprehensive</strong>
+                                <div class="text-muted small">Maximum recall of potential matches (much slower)</div>
+                            </label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="matchModeRadio" id="selectiveMode" value="selective">
+                            <label class="form-check-label" for="selectiveMode">
+                                <strong>Selective</strong>
+                                <div class="text-muted small">Higher precision but with fewer results (faster)</div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Hidden mode value for JavaScript reference -->
+                    <input type="hidden" id="currentMatchMode" value="standard">
+                </div>
+                
+                    <!-- Run Text Matching Button -->
+                <div class="text-center mt-3">
+                    <button id="runMatch" class="btn btn-primary btn-lg">Run Text Matching</button>
+                </div>
+            </div>
+            
+            <!-- Error container for match results -->
+            <div id="matchErrorContainer"></div>
+            
+            <!-- Match results tabs -->
+            <div class="analytics-panel mb-4 mt-4">
+                <!-- Tab Navigation -->
+                <ul class="nav nav-tabs" id="matchTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="match-summary-tab" data-bs-toggle="tab" data-bs-target="#match-summary" type="button" role="tab">
+                            Match Summary
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="match-details-tab" data-bs-toggle="tab" data-bs-target="#match-details" type="button" role="tab">
+                            Match Details
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="match-visualization-tab" data-bs-toggle="tab" data-bs-target="#match-visualization" type="button" role="tab">
+                            Visualization
+                        </button>
+                    </li>
+                </ul>
+                
+                <!-- Tab Content -->
+                <div class="tab-content p-3 border border-top-0 rounded-bottom" id="matchTabsContent">
+                    <div class="tab-pane fade show active" id="match-summary" role="tabpanel">
+                        <div class="match-summary-container">
+                            <h4 class="mb-3">Match Summary</h4>
+                            <div id="matchSummaryContent">
+                                <p class="text-muted">Run text matching to see results</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="match-details" role="tabpanel">
+                        <div class="match-details-container">
+                            <h4 class="mb-3">Match Details</h4>
+                            <div id="matchDetailsContent">
+                                <p class="text-muted">Run text matching to see detailed results</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="match-visualization" role="tabpanel">
+                        <div class="match-visualization-container">
+                            <h4 class="mb-3">Match Visualization</h4>
+                            <div id="matchVisualizationContent">
+                                <p class="text-muted">Run text matching to see visualization</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Analyse Mode -->
+        <div id="analyse-mode" class="mode-container" style="display: none;">
+            <header class="text-center mb-4">
+                <h1 class="display-4">VERITRACE Analyse</h1>
+            </header>
+            
+            <!-- Analyse content -->
+            <div class="analyse-container">
+                <!-- Analysis tool selection -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Topic Modeling</h5>
+                                <p class="card-text">Discover topics across your corpus or selected documents.</p>
+                                <button class="btn btn-outline-primary analyse-tool-btn" data-tool="topic-modeling">Select</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">LSA Analysis</h5>
+                                <p class="card-text">Latent Semantic Analysis for document similarity.</p>
+                                <button class="btn btn-outline-primary analyse-tool-btn" data-tool="lsa">Select</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Diachronic Analysis</h5>
+                                <p class="card-text">Visualise linguistic and conceptual shifts over time.</p>
+                                <button class="btn btn-outline-primary analyse-tool-btn" data-tool="corpus-stats">Select</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Analysis tool content area -->
+                <div id="analysis-tool-content">
+                    <div class="text-center text-muted">
+                        <p>Select an analysis tool to begin</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Read Mode -->
+        <div id="read-mode" class="mode-container" style="display: none;">
+            <header class="text-center mb-4">
+                <h1 class="display-4">VERITRACE Read</h1>
+                <p class="lead">View digital facsimiles of historical texts</p>
+            </header>
+            
+            <!-- Read Document Search Bar -->
+            <div class="row mb-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Find a Book to Read</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="read-search-container">
+                                <div class="input-group mb-3">
+                                    <input type="text" id="read-search-input" class="form-control" placeholder="Search by author name...">
+                                    <div class="input-group-append">
+                                        <button class="btn btn-primary" type="button" id="read-search-button">Find Author</button>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-3 mb-2">
+                                        <select id="read-filter-language" class="form-control">
+                                            <option value="">All Languages</option>
+                                            <!-- Will be populated dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <select id="read-filter-date" class="form-control">
+                                            <option value="">All Dates</option>
+                                            <!-- Will be populated dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <select id="read-filter-author" class="form-control">
+                                            <option value="">All Authors</option>
+                                            <!-- Will be populated dynamically -->
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3 mb-2">
+                                        <button id="read-clear-filters" class="btn btn-outline-secondary btn-block">Clear Filters</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="read-search-results-container" class="mt-3" style="display: none;">
+                                <h6><span id="read-search-results-count">0</span> documents found</h6>
+                                <div id="read-search-results" class="list-group">
+                                    <!-- Search results will be displayed here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Read content -->
+            <div class="read-container">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="card mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">Document Viewer</h5>
+                                <div class="viewer-controls">
+                                    <button id="loadCustomManifest" class="btn btn-sm btn-outline-primary">Load Custom Manifest</button>
+                                </div>
+                            </div>
+                            <div class="card-body p-0">
+                                <!-- Fixed height container for Mirador -->
+                                <div id="mirador-viewer" style="height: 700px; width: 100%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+                
+                <!-- Full-width Document Information section -->
+                <div class="row mb-5">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5 class="mb-0">Document Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <p>Metadata and contextual information about the current document.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <!-- Explore Mode -->
+        <div id="explore-mode" class="mode-container">
+            <header class="text-center mb-4">
+                <h1 class="display-4">VERITRACE Explore</h1>
+                <p class="lead">Explore corpus statistics and metadata</p>
+            </header>
+            
+            <!-- Explore content -->
+            <div class="explore-container">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Corpus Statistics</h5>
+                                <p class="card-text">Visualize statistics and patterns across the entire corpus.</p>
+                                <button class="btn btn-outline-primary explore-section-btn" data-section="corpus-stats">View Statistics</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Explore Metadata</h5>
+                                <p class="card-text">Browse and filter documents by metadata attributes.</p>
+                                <button class="btn btn-outline-primary explore-section-btn" data-section="metadata-explorer">Explore Metadata</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <h5 class="card-title">Search Metadata</h5>
+                                <p class="card-text">Search and filter through all 427K+ metadata records.</p>
+                                <button class="btn btn-outline-primary explore-section-btn" data-section="metadata-search">Search Records</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Index Selector -->
+                <div id="index-selector-container" class="mb-4" style="display: none;">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Select Elasticsearch Index</h5>
+                            <p class="card-text">Choose which Elasticsearch index to explore:</p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <select id="es-index-selector" class="form-select">
+                                        <option value="index_explore" selected>Primary Search Index</option>
+                                        <option value="basic_index_explore">Basic Full Search Index</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <button id="load-selected-index" class="btn btn-primary">Load Selected Index</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Content areas for each section -->
+                <div id="corpus-stats-section" class="explore-section-content">
+                    <h3>Corpus Statistics</h3>
+                    <div id="corpus-stats-container" class="container">
+                        <!-- Content will be loaded here via JavaScript -->
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="sr-only">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading corpus statistics...</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="metadata-explorer-section" class="explore-section-content" style="display: none;">
+                    <!-- Content will be dynamically inserted by the es-index-stats.js script -->
+                </div>
+
+                <!-- Metadata Search Section Content -->
+                <div class="explore-section-content" id="metadata-search-section" style="display: none;">
+                    <div class="container-fluid">
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h3>🔍 Search Metadata Records</h3>
+                                <p class="text-muted">Search and filter through 427K+ metadata records with advanced table features</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Search and Filter Controls -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                    <input type="text" id="metadata-global-search" class="form-control" placeholder="Search all fields...">
+                                </div>
+                            </div>
+                            <div class="col-md-8 text-end">
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="exportMetadata('csv')">
+                                        <i class="fas fa-file-csv"></i> Export CSV
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="exportMetadata('xlsx')">
+                                        <i class="fas fa-file-excel"></i> Export Excel
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="exportMetadata('json')">
+                                        <i class="fas fa-file-code"></i> Export JSON
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Stats Row -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <div class="alert alert-info" id="metadata-stats" style="display: none;">
+                                    <small id="metadata-stats-text">Loading...</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Tabulator Table Container -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div id="metadata-table-container" style="background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                    <!-- Tabulator will initialize here -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Loading indicator -->
+                        <div id="metadata-loading" class="text-center py-5" style="display: none;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2 text-muted">Loading metadata records...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Add logout handler -->
+    <script>
+        async function handleLogout() {
+            try {
+                // Better CSRF token extraction
+                let csrfToken = null;
+                
+                // Try different cookie formats
+                const cookies = document.cookie.split('; ');
+                for (const cookie of cookies) {
+                    if (cookie.startsWith('csrf_token=')) {
+                        csrfToken = cookie.split('=')[1];
+                        break;
+                    }
+                }
+                
+                console.log("CSRF Token found:", csrfToken ? "Yes" : "No");
+                
+                const headers = {
+                    'Content-Type': 'application/json'
+                };
+                
+                if (csrfToken) {
+                    headers['X-CSRFToken'] = csrfToken;
+                }
+                
+                // Include an empty JSON body to match Content-Type
+                const response = await fetch('/auth/logout', {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify({}),
+                    credentials: 'include'
+                });
+                
+                console.log("Logout response status:", response.status);
+                
+                if (response.ok) {
+                    window.location.href = '/';
+                } else {
+                    const data = await response.json();
+                    console.error("Logout error:", data);
+                    alert(data.error || 'Logout failed');
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+                alert('Logout failed');
+            }
+        }
+    </script>
+
+    <!-- Bootstrap Bundle with Popper -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Marked.js for Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@4.3.0/marked.min.js"></script>
+
+    <!-- Chart.js - Required for corpus statistics visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+
+    <!-- <script src="https://cdn.jsdelivr.net/npm/bootstrap-select@1.14.0-beta3/dist/js/bootstrap-select.min.js"></script> -->
+    
+    <!-- Initialize marked -->
+    <script>
+        marked.setOptions({
+            gfm: true,
+            breaks: true,
+            headerIds: true,
+            mangle: false
+        });
+    </script>
+    
+    <!-- Application JavaScript -->
+    <script type="module">
+        // Use absolute paths to avoid any path resolution issues
+        import { CONFIG } from "/static/js/config.js";
+        import '/static/js/match/document-selector.js';
+        import '/static/js/match/passage-translation.js';
+        import '/static/js/explore/corpus-stats.js';
+        import '/static/js/explore/es-index-stats.js';
+        import '/static/js/explore/metadata-search.js';
+        import { performSearch, initializeSearch } from "/static/js/search/index.js";
+        import { loadDocument } from "/static/js/document/document.js";
+        import { loadStats } from "/static/js/analyse/analytics.js";
+        import { initializeModes } from "/static/js/main.js";
+        import { initializeReadSearch, checkUrlForReadDocument } from "/static/js/read/read-search.js";
+        
+        // Make functions globally available for HTML event handlers
+        window.performSearch = performSearch;
+        window.loadDocument = loadDocument;
+        
+        // Initialize everything when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeModes();
+            initializeSearch();
+            loadStats();
+            
+            // Add event listener for corpus-stats tool
+            document.querySelector('.analyse-tool-btn[data-tool="corpus-stats"]')?.addEventListener('click', function() {
+                if (typeof CorpusStats !== 'undefined') {
+                    CorpusStats.init();
+                } else {
+                    console.error('CorpusStats module not loaded');
+                }
+            });
+        });
+    </script>
+    <!-- Feedback Modal -->
+    <div class="modal fade" id="feedbackModal" tabindex="-1" aria-labelledby="feedbackModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="feedbackModalLabel">Send Feedback</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="feedbackForm">
+                        <div class="mb-3">
+                            <label for="feedbackText" class="form-label">Your feedback</label>
+                            <textarea class="form-control" id="feedbackText" rows="5" placeholder="Please share your thoughts, suggestions or report any issues. A helpful prompt might be: What I would really like to be able to do using the VERITRACE tool is..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="openEmailClient">Send via Email</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Feedback Modal Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get the feedback form elements
+            const feedbackText = document.getElementById('feedbackText');
+            const openEmailButton = document.getElementById('openEmailClient');
+            
+            // Handle the email client opening
+            openEmailButton.addEventListener('click', function() {
+                // Get the feedback text
+                const feedback = feedbackText.value.trim();
+                
+                if (!feedback) {
+                    alert('Please enter your feedback first.');
+                    return;
+                }
+                
+                // Get the current timestamp
+                const timestamp = new Date().toLocaleString();
+                
+                // Create the email content
+                const subject = encodeURIComponent('Feedback for the VERITRACE web app');
+                const body = encodeURIComponent(`*Review the feedback you will send below - then send it - thank you for making VERITRACE better!*\n\n---------------------------------\n\n${feedback}`);
+                const email = 'veritrace-feedback.thicken597@slmail.me'; // 
+                
+                // Create and open the mailto link
+                const mailtoLink = `mailto:${email}?subject=${subject}&body=${body}`;
+                window.location.href = mailtoLink;
+                
+                // Close the modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('feedbackModal'));
+                modal.hide();
+                
+                // Clear the textarea
+                feedbackText.value = '';
+            });
+        });
+    </script>
+</body>
+</html>

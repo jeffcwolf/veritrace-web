@@ -1,5 +1,7 @@
 # Veritrace Online Research Platform
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18661847.svg)](https://doi.org/10.5281/zenodo.18661847)
+
   A web application for exploring, searching, and analysing the VERITRACE corpus — approximately 428,000 early modern printed books (1540–1728) in multiple
   languages from EEBO, Gallica, and the Bavarian State Library.
 

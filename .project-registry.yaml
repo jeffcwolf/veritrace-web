@@ -1,0 +1,55 @@
+name: veritrace-web
+description: "A web application for exploring, searching, and analysing approximately 428,000 early modern printed books across EEBO, Gallica, and the Bavarian State Library."
+status: active
+category: webapp
+language: python
+forge: github
+visibility: private
+tags: [research-platform, digital-humanities, early-modern, text-analysis]
+notes: "Built for the VERITRACE project. Deployed at research.veritrace.eu."
+created: ""
+last_touched: ""
+# ── Website publication (functionsandfolios.com) ──────────────────────────────
+website:
+  publish: true
+  slug: veritrace
+  order: 1
+  category: "Research Web Platforms"
+  audience: "Historians of science, knowledge, and the early modern period"
+  platform: [Web]
+  license: Apache-2.0
+  internal_url: "/digital-projects/veritrace"
+  video_url: ""
+  download_url: "https://research.veritrace.eu"
+  screenshots: []
+  doi: "10.5281/zenodo.18661847"
+  description_long: |
+    The VERITRACE Online Research Platform is a web application for exploring,
+    searching, and analysing the VERITRACE corpus — approximately 428,000 early
+    modern printed books (1540–1728) drawn from EEBO, Gallica, and the Bavarian
+    State Library.
+
+    Built for historians of science, knowledge, and the early modern period.
+
+    ## Capabilities
+
+    - **Explore** — corpus statistics, metadata visualisations, and interactive
+      collection browsing
+    - **Search** — full-text search with keyword, proximity, fuzzy, boolean,
+      wildcard, phrase, and field search modes across multiple languages
+    - **Match** — text-to-text comparison using lexical, semantic, and hybrid
+      matching with cross-language support via vector embeddings
+    - **Analyse** — corpus-scale tools including topic modelling and Latent
+      Semantic Analysis
+    - **Read** — IIIF document viewer with side-by-side comparison and
+      single-document computational analysis
+
+    ## Tech Stack
+
+    Python/Flask backend, Elasticsearch for full-text search and vector
+    embeddings, MongoDB for metadata, and Mirador for IIIF document viewing.
+    Deployed via Docker Compose.
+
+    ## Status
+
+    Active. Available at [research.veritrace.eu](https://research.veritrace.eu).

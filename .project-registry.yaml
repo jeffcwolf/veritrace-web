@@ -1,10 +1,10 @@
-name: veritrace-web
-description: "A web application for exploring, searching, and analysing approximately 428,000 early modern printed books across EEBO, Gallica, and the Bavarian State Library."
+name: VERITRACE research platform
+description: "A web application for exploring, searching, and analysing approximately 413,000+ early modern printed books published over 200 years in 6 languages across EEBO, Gallica, and the Bavarian State Library."
 status: active
 category: webapp
 language: python
-forge: github
-visibility: private
+forge: codeberg
+visibility: public
 tags: [research-platform, digital-humanities, early-modern, text-analysis]
 notes: "Built for the VERITRACE project. Deployed at research.veritrace.eu."
 created: ""
@@ -14,22 +14,18 @@ website:
   publish: true
   slug: veritrace
   order: 1
-  category: "Research Web Platforms"
+  category: "Web Applications"
   audience: "Historians of science, knowledge, and the early modern period"
   platform: [Web]
   license: Apache-2.0
   internal_url: "/digital-projects/veritrace"
   video_url: ""
-  download_url: "https://research.veritrace.eu"
+  download_url: ""
   screenshots: []
   doi: "10.5281/zenodo.18661847"
+  codeberg_url: "https://codeberg.org/research_coder/veritrace-web"
   description_long: |
-    The VERITRACE Online Research Platform is a web application for exploring,
-    searching, and analysing the VERITRACE corpus — approximately 428,000 early
-    modern printed books (1540–1728) drawn from EEBO, Gallica, and the Bavarian
-    State Library.
-
-    Built for historians of science, knowledge, and the early modern period.
+    The VERITRACE research platform was built for historians of science, knowledge, and the early modern period.
 
     ## Capabilities
 
